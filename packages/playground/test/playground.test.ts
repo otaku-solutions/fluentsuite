@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createPlaygroundServer, loadPersonas, Runs } from "../src/index.js";
 import { renderReport } from "../src/report.js";
 import { type StartServer, startServerProcess } from "../src/runs.js";
-import type { Shoot } from "../src/screenshot.js";
+import { browserCandidates, launchFirst, type Shoot } from "../src/screenshot.js";
 
 // A 1x1 PNG, written by the fake screenshot.
 const PNG = Buffer.from(
@@ -257,5 +257,37 @@ describe("renderReport", () => {
       "  ",
     );
     expect(out.trimEnd().endsWith("| Book a session | Passed | Booked |  |")).toBe(true);
+  });
+});
+
+describe("the screenshot browser", () => {
+  it("uses only FLUENT_PLAYGROUND_CHROMIUM when it is set", () => {
+    expect(
+      browserCandidates({ FLUENT_PLAYGROUND_CHROMIUM: "/x/chrome", CHROME_PATH: "/y" }),
+    ).toEqual([{ executablePath: "/x/chrome" }]);
+  });
+
+  it("falls back to an installed Chrome, then CHROME_PATH and CHROME_BIN", () => {
+    expect(
+      browserCandidates({
+        CHROME_PATH: "/usr/bin/google-chrome",
+        CHROME_BIN: "/usr/bin/google-chrome",
+      }),
+    ).toEqual([{}, { channel: "chrome" }, { executablePath: "/usr/bin/google-chrome" }]);
+  });
+
+  it("starts the first browser that launches, and reports the first error when none does", async () => {
+    const tried: string[] = [];
+    const launch = async (options: { channel?: string; executablePath?: string }) => {
+      const name = options.channel ?? options.executablePath ?? "playwright";
+      tried.push(name);
+      if (name !== "/usr/bin/google-chrome") throw new Error(`no ${name}`);
+      return name;
+    };
+    await expect(
+      launchFirst(browserCandidates({ CHROME_PATH: "/usr/bin/google-chrome" }), launch),
+    ).resolves.toBe("/usr/bin/google-chrome");
+    expect(tried).toEqual(["playwright", "chrome", "/usr/bin/google-chrome"]);
+    await expect(launchFirst([{}, { channel: "chrome" }], launch)).rejects.toThrow("no playwright");
   });
 });

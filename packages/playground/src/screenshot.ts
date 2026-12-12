@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { type Browser, chromium } from "playwright-core";
+import { type Browser, chromium, type LaunchOptions } from "playwright-core";
 import type { Run } from "./runs.js";
 
 /** Takes a full-page screenshot and writes it to `file`. Swapped out in tests. */
@@ -13,12 +13,39 @@ export type Shoot = (options: {
 let browser: Browser | undefined;
 
 /**
- * Headless Chromium through playwright-core. FLUENT_PLAYGROUND_CHROMIUM points at a Chrome or Chromium binary;
- * without it Playwright's own Chromium is used (`npx playwright install chromium`).
+ * The browsers to try, in order. FLUENT_PLAYGROUND_CHROMIUM wins when set. Otherwise Playwright's own Chromium
+ * (`npx playwright install chromium`), then an installed Google Chrome, then the Chrome that CHROME_PATH or
+ * CHROME_BIN names (Claude Code on the web sets both), so a fresh machine with only Chrome still takes screenshots.
  */
+export function browserCandidates(env: NodeJS.ProcessEnv = process.env): LaunchOptions[] {
+  if (env.FLUENT_PLAYGROUND_CHROMIUM) return [{ executablePath: env.FLUENT_PLAYGROUND_CHROMIUM }];
+  const paths = [env.CHROME_PATH, env.CHROME_BIN].filter((path): path is string => Boolean(path));
+  return [
+    {},
+    { channel: "chrome" },
+    ...[...new Set(paths)].map((executablePath) => ({ executablePath })),
+  ];
+}
+
+/** Launches the first candidate that starts; throws the first error when none does. */
+export async function launchFirst<T>(
+  candidates: LaunchOptions[],
+  launch: (options: LaunchOptions) => Promise<T>,
+): Promise<T> {
+  let first: unknown;
+  for (const options of candidates) {
+    try {
+      return await launch(options);
+    } catch (error) {
+      first ??= error;
+    }
+  }
+  throw first;
+}
+
+/** Headless Chromium through playwright-core, from the first browser in browserCandidates() that starts. */
 export const shootWithChromium: Shoot = async ({ url, signedIn, file, width }) => {
-  const executablePath = process.env.FLUENT_PLAYGROUND_CHROMIUM;
-  browser ??= await chromium.launch(executablePath ? { executablePath } : {});
+  browser ??= await launchFirst(browserCandidates(), (options) => chromium.launch(options));
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   try {
     // Playground signs every new browser in as the admin; its own logout cookie keeps a visitor signed out.
