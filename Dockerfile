@@ -5,7 +5,7 @@ FROM node:22-bookworm-slim AS build
 WORKDIR /app
 RUN corepack enable
 COPY . .
-# Only the server and the packages it uses: the persona tools (packages/personas) run on a tester's machine.
+# Only the server and the packages it uses: the Playground tools (packages/playground) run on a tester's machine.
 RUN pnpm install --frozen-lockfile --filter "fluentsuite..." \
   && pnpm --filter "fluentsuite..." build \
   && rm -rf node_modules packages/*/node_modules \

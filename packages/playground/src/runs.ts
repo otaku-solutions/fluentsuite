@@ -2,11 +2,16 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { blueprintUrl, type Persona } from "./personas.js";
+import { blueprintUrl, type Persona, type SiteType } from "./personas.js";
 
-export interface Run {
+export interface Site {
+  siteType: SiteType;
+  anypress: boolean;
+  persona?: Persona;
+}
+
+export interface Run extends Site {
   id: string;
-  persona: Persona;
   url: string;
   dir: string;
   screenshots: number;
@@ -22,38 +27,57 @@ export type StartServer = (options: {
 
 const READY = /WordPress is running on (http:\/\/\S+)/;
 
-/** The pinned Playground CLI, run with this Node. Its output is watched for the ready line. */
-export const startPlayground: StartServer = ({ blueprint, port, signal }) => {
-  const require = createRequire(import.meta.url);
-  const cli = join(dirname(require.resolve("@wp-playground/cli/package.json")), "wp-playground.js");
-  const child: ChildProcess = spawn(
-    process.execPath,
-    [cli, "server", `--port=${port}`, "--php=8.3", `--blueprint=${blueprint}`],
-    { stdio: ["ignore", "pipe", "pipe"] },
-  );
+/**
+ * Runs `args` with this Node and resolves once its output has the Playground ready line. The signal cancels only
+ * the start: once the server is ready it runs until `stop`, even when the request that started it ends.
+ */
+export function startServerProcess(
+  args: readonly string[],
+  signal?: AbortSignal,
+): Promise<{ url: string; stop: () => Promise<void> }> {
+  const child: ChildProcess = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "pipe"] });
   const stop = () =>
     new Promise<void>((resolve) => {
-      if (child.exitCode !== null) return resolve();
+      if (child.exitCode !== null || child.signalCode !== null) return resolve();
       child.once("exit", () => resolve());
       child.kill("SIGTERM");
     });
   return new Promise((resolve, reject) => {
     let log = "";
+    let ready = false;
+    const onAbort = () => {
+      reject(signal?.reason);
+      void stop();
+    };
     const onData = (chunk: Buffer) => {
+      if (ready) return;
       log = (log + chunk.toString()).slice(-4000);
       const match = READY.exec(log);
-      if (match?.[1]) resolve({ url: match[1].replace(/\/$/, ""), stop });
+      if (!match?.[1]) return;
+      ready = true;
+      signal?.removeEventListener("abort", onAbort);
+      resolve({ url: match[1].replace(/\/$/, ""), stop });
     };
     child.stdout?.on("data", onData);
     child.stderr?.on("data", onData);
     child.once("exit", (code) =>
       reject(new Error(`Playground stopped before it was ready (exit ${code}):\n${log}`)),
     );
-    signal?.addEventListener("abort", () => void stop().then(() => reject(signal.reason)));
+    signal?.addEventListener("abort", onAbort, { once: true });
   });
+}
+
+/** The pinned Playground CLI. */
+export const startPlayground: StartServer = ({ blueprint, port, signal }) => {
+  const require = createRequire(import.meta.url);
+  const cli = join(dirname(require.resolve("@wp-playground/cli/package.json")), "wp-playground.js");
+  return startServerProcess(
+    [cli, "server", `--port=${port}`, "--php=8.3", `--blueprint=${blueprint}`],
+    signal,
+  );
 };
 
-/** The persona sites this server started, by run id. Lives as long as the server process. */
+/** The practice sites this server started, by run id. Lives as long as the server process. */
 export class Runs {
   readonly #runs = new Map<string, Run>();
 
@@ -62,29 +86,29 @@ export class Runs {
     private readonly start: StartServer = startPlayground,
   ) {}
 
-  async open(persona: Persona, port: number, signal?: AbortSignal): Promise<Run> {
+  async open(site: Site, port: number, signal?: AbortSignal): Promise<Run> {
     for (const run of this.#runs.values()) {
       if (new URL(run.url).port === String(port)) {
         throw new Error(`Port ${port} is used by run ${run.id}. Stop it or pick another port.`);
       }
     }
     const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "");
-    const id = `${persona.name}-${stamp}`;
+    const id = `${site.persona?.name ?? site.siteType}-${stamp}`;
     const dir = join(this.root, id);
     mkdirSync(dir, { recursive: true });
     const server = await this.start({
-      blueprint: blueprintUrl(persona.siteType),
+      blueprint: blueprintUrl(site.siteType, site.anypress),
       port,
       ...(signal ? { signal } : {}),
     });
-    const run = { id, persona, url: server.url, dir, screenshots: 0, stop: server.stop };
+    const run = { ...site, id, url: server.url, dir, screenshots: 0, stop: server.stop };
     this.#runs.set(id, run);
     return run;
   }
 
   get(id: string): Run {
     const run = this.#runs.get(id);
-    if (!run) throw new Error(`No running site with run id ${id}. persona_start_site returns it.`);
+    if (!run) throw new Error(`No running site with run id ${id}. fluent_start_site returns it.`);
     return run;
   }
 

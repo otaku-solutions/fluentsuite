@@ -4,7 +4,7 @@ import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
 /** The store template's site types that have a Playground blueprint. */
-const SITE_TYPES = [
+export const SITE_TYPES = [
   "website",
   "bookings",
   "bookings-law-office",
@@ -17,7 +17,9 @@ export type SiteType = (typeof SITE_TYPES)[number];
 const BLUEPRINT_BASE =
   "https://raw.githubusercontent.com/otaku-solutions/anypress-api/main/templates/anypress-store/playground/";
 
-export const blueprintUrl = (siteType: SiteType) => `${BLUEPRINT_BASE}${siteType}.json`;
+/** The plain blueprint (WordPress's default theme, only the Fluent plugins) or the AnyPress one (its theme and pages). */
+export const blueprintUrl = (siteType: SiteType, anypress = false) =>
+  `${BLUEPRINT_BASE}${anypress ? "" : "plain/"}${siteType}.json`;
 
 export interface Persona {
   name: string;
@@ -29,15 +31,15 @@ const Frontmatter = z.looseObject({ name: z.string(), description: z.string() })
 const SITE_TYPE_LINE = /Site type for fluent-persona-test: `([a-z-]+)`/;
 
 /**
- * Where the persona skills are: FLUENT_PERSONAS_SKILLS, the copy packed with the npm package, or the plugin
+ * Where the persona skills are: FLUENT_PLAYGROUND_SKILLS, the copy packed with the npm package, or the plugin
  * folder in this repository.
  */
 function skillsDir(): string {
-  const fromEnv = process.env.FLUENT_PERSONAS_SKILLS;
+  const fromEnv = process.env.FLUENT_PLAYGROUND_SKILLS;
   if (fromEnv) return fromEnv;
   const packed = fileURLToPath(new URL("../skills/", import.meta.url));
   if (existsSync(packed)) return packed;
-  return fileURLToPath(new URL("../../../plugins/fluent-personas/skills/", import.meta.url));
+  return fileURLToPath(new URL("../../../plugins/fluent-playground/skills/", import.meta.url));
 }
 
 /** Every persona-* skill in `dir`, with the site type its SKILL.md names. */

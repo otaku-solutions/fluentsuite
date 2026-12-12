@@ -7,7 +7,7 @@ export const ReportRow = z.object({
   job: z.string().min(1).describe("The job, in the persona's words"),
   result: z.enum(RESULTS),
   what_happened: z.string().min(1).describe("What you saw, not what should have happened"),
-  screenshot: z.string().optional().describe("File name from persona_screenshot"),
+  screenshot: z.string().optional().describe("File name from fluent_screenshot"),
 });
 export type ReportRow = z.infer<typeof ReportRow>;
 

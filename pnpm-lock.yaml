@@ -99,7 +99,7 @@ importers:
         specifier: 2.3.1
         version: 2.3.1
 
-  packages/personas:
+  packages/playground:
     dependencies:
       '@modelcontextprotocol/server':
         specifier: 2.3.1

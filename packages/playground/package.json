@@ -1,8 +1,8 @@
 {
-  "name": "fluentsuite-personas",
+  "name": "fluentsuite-playground",
   "version": "0.1.0",
   "private": true,
-  "description": "MCP tools for Fluent persona tests: start a persona's WordPress Playground site, take screenshots, write the report. Not affiliated with WPManageNinja.",
+  "description": "MCP tools for Fluent Playground: start a WordPress Playground practice site with the free Fluent plugins, take screenshots, write persona test reports. Not affiliated with WPManageNinja.",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -13,7 +13,7 @@
     }
   },
   "bin": {
-    "fluentsuite-personas": "./dist/bin.js"
+    "fluentsuite-playground": "./dist/bin.js"
   },
   "files": [
     "dist"

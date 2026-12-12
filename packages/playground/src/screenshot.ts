@@ -13,11 +13,11 @@ export type Shoot = (options: {
 let browser: Browser | undefined;
 
 /**
- * Headless Chromium through playwright-core. FLUENT_PERSONAS_CHROMIUM points at a Chrome or Chromium binary;
+ * Headless Chromium through playwright-core. FLUENT_PLAYGROUND_CHROMIUM points at a Chrome or Chromium binary;
  * without it Playwright's own Chromium is used (`npx playwright install chromium`).
  */
 export const shootWithChromium: Shoot = async ({ url, signedIn, file, width }) => {
-  const executablePath = process.env.FLUENT_PERSONAS_CHROMIUM;
+  const executablePath = process.env.FLUENT_PLAYGROUND_CHROMIUM;
   browser ??= await chromium.launch(executablePath ? { executablePath } : {});
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   try {

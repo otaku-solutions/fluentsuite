@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { loadPersonas, type Persona } from "./personas.js";
+import { loadPersonas, type Persona, SITE_TYPES } from "./personas.js";
 import { ReportRow, renderReport } from "./report.js";
 import type { Runs } from "./runs.js";
 import { type Shoot, screenshotFile } from "./screenshot.js";
@@ -11,16 +11,17 @@ export { loadPersonas } from "./personas.js";
 export { Runs, startPlayground } from "./runs.js";
 export { closeBrowser, shootWithChromium } from "./screenshot.js";
 
-export interface PersonaServerDeps {
+export interface PlaygroundServerDeps {
   runs: Runs;
   shoot: Shoot;
   personas?: readonly Persona[];
 }
 
 const INSTRUCTIONS =
-  "Tools for Fluent persona tests on WordPress Playground. Read the fluent-persona-test skill and the persona's skill first. " +
-  "Start the persona's site with persona_start_site, do the jobs in a browser, record each result with persona_screenshot, " +
-  "write the table with persona_report, then persona_stop_site. Report only what happened.";
+  "Tools for Fluent Playground practice sites: WordPress Playground with the free Fluent plugins and a made-up business. " +
+  "Start a site with fluent_start_site (a site type, or a persona for a persona test), show pages with fluent_screenshot " +
+  "and stop it with fluent_stop_site. For a persona test, read the fluent-persona-test skill and the persona's skill, " +
+  "then write the table with persona_report. Report only what happened.";
 
 type Content = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
 
@@ -37,9 +38,13 @@ async function guarded(work: () => Promise<{ content: Content[] }>) {
 }
 
 /** One MCP server instance. Runs are shared, so every instance sees the same sites. */
-export function createPersonaServer({ runs, shoot, personas = loadPersonas() }: PersonaServerDeps) {
+export function createPlaygroundServer({
+  runs,
+  shoot,
+  personas = loadPersonas(),
+}: PlaygroundServerDeps) {
   const server = new McpServer(
-    { name: "fluentsuite-personas", version: "0.1.0", title: "Fluent Personas" },
+    { name: "fluentsuite-playground", version: "0.1.0", title: "Fluent Playground" },
     { instructions: INSTRUCTIONS },
   );
   const names = personas.map((p) => p.name) as [string, ...string[]];
@@ -57,24 +62,38 @@ export function createPersonaServer({ runs, shoot, personas = loadPersonas() }: 
   );
 
   server.registerTool(
-    "persona_start_site",
+    "fluent_start_site",
     {
-      title: "Start a persona's site",
+      title: "Start a practice site",
       description:
-        "Starts the persona's site on WordPress Playground (PHP 8.3, the store template's blueprint for its site type, filled with sample data) and waits until it is ready, which takes a few minutes. Returns the run id the other tools take.",
+        "Starts a practice site on WordPress Playground (PHP 8.3) with the free Fluent plugins for one site type, filled with a made-up business, and waits until it is ready, which takes a few minutes. Give a site type, or a persona to start that persona's site for a persona test. Plain by default (WordPress's default theme, only the Fluent plugins); anypress: true starts the same business as an AnyPress site with its theme and pages. Returns the run id the other tools take.",
       inputSchema: z.object({
-        persona: z.enum(names),
+        site_type: z.enum(SITE_TYPES).optional(),
+        persona: z.enum(names).optional(),
+        anypress: z.boolean().default(false),
         port: z.number().int().min(1024).max(65535).default(9400),
       }),
     },
-    async ({ persona, port }, extra) =>
+    async ({ site_type, persona, anypress, port }, extra) =>
       guarded(async () => {
-        const found = personas.find((p) => p.name === persona) as Persona;
-        const run = await runs.open(found, port, extra.mcpReq.signal);
+        const found = personas.find((p) => p.name === persona);
+        if (found && site_type && site_type !== found.siteType) {
+          throw new Error(
+            `${found.name} runs on ${found.siteType}, not ${site_type}. Leave site_type out.`,
+          );
+        }
+        const siteType = found?.siteType ?? site_type;
+        if (!siteType) throw new Error("Give a site_type or a persona.");
+        const run = await runs.open(
+          { siteType, anypress, ...(found ? { persona: found } : {}) },
+          port,
+          extra.mcpReq.signal,
+        );
         return text(
           [
             `Run id: ${run.id}`,
-            `Site type: ${found.siteType}`,
+            `Site type: ${siteType}${anypress ? " (AnyPress)" : ""}`,
+            ...(found ? [`Persona: ${found.name}`] : []),
             `Site: ${run.url} (wp-admin at ${run.url}/wp-admin/ signs you in as the admin)`,
             `Run folder: ${run.dir}`,
           ].join("\n"),
@@ -83,11 +102,11 @@ export function createPersonaServer({ runs, shoot, personas = loadPersonas() }: 
   );
 
   server.registerTool(
-    "persona_screenshot",
+    "fluent_screenshot",
     {
       title: "Screenshot a page",
       description:
-        "Saves a full-page screenshot of a page on the run's site, as the admin or as a logged-out visitor, as NN-name.png in the run folder. Use one per job result.",
+        "Saves a full-page screenshot of a page on the run's site, as the admin or as a logged-out visitor, as NN-name.png in the run folder, and shows it. Use one per step worth showing or job result.",
       inputSchema: z.object({
         run_id: z.string(),
         path: z
@@ -124,7 +143,7 @@ export function createPersonaServer({ runs, shoot, personas = loadPersonas() }: 
     {
       title: "Write the report",
       description:
-        "Writes report.md in the run folder: one table row per job with one of the five results, then the details for Broken and Confusing rows. Calling it again replaces the report.",
+        "For a persona test: writes report.md in the run folder: one table row per job with one of the five results, then the details for Broken and Confusing rows. Calling it again replaces the report.",
       inputSchema: z.object({
         run_id: z.string(),
         rows: z.array(ReportRow).min(1),
@@ -139,7 +158,12 @@ export function createPersonaServer({ runs, shoot, personas = loadPersonas() }: 
     async ({ run_id, rows, details }) =>
       guarded(async () => {
         const run = runs.get(run_id);
-        const report = renderReport(run.persona.name, run.persona.siteType, rows, details);
+        if (!run.persona) {
+          throw new Error(
+            "This site was not started for a persona. Start it with fluent_start_site and a persona.",
+          );
+        }
+        const report = renderReport(run.persona.name, run.siteType, rows, details);
         const file = join(run.dir, "report.md");
         writeFileSync(file, report);
         return text(`Saved ${file}\n\n${report}`);
@@ -147,11 +171,11 @@ export function createPersonaServer({ runs, shoot, personas = loadPersonas() }: 
   );
 
   server.registerTool(
-    "persona_stop_site",
+    "fluent_stop_site",
     {
-      title: "Stop a persona's site",
+      title: "Stop a practice site",
       description:
-        "Stops the run's Playground server. The run folder with screenshots and report stays.",
+        "Stops the run's Playground server. Nothing on the site is kept; the run folder with screenshots and any report stays.",
       inputSchema: z.object({ run_id: z.string() }),
       annotations: { destructiveHint: true },
     },

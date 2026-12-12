@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createPersonaServer, loadPersonas, Runs } from "../src/index.js";
+import { createPlaygroundServer, loadPersonas, Runs } from "../src/index.js";
 import { renderReport } from "../src/report.js";
-import type { StartServer } from "../src/runs.js";
+import { type StartServer, startServerProcess } from "../src/runs.js";
 import type { Shoot } from "../src/screenshot.js";
 
 // A 1x1 PNG, written by the fake screenshot.
@@ -14,6 +14,9 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
   "base64",
 );
+
+const BASE =
+  "https://raw.githubusercontent.com/otaku-solutions/anypress-api/main/templates/anypress-store/playground/";
 
 let root: string;
 let started: Array<{ blueprint: string; port: number }>;
@@ -36,10 +39,10 @@ const fakeShoot: Shoot = async ({ url, signedIn, file }) => {
 
 async function connect() {
   const runs = new Runs(root, fakeStart);
-  const handler = createMcpHandler(() => createPersonaServer({ runs, shoot: fakeShoot }));
-  const client = new Client({ name: "personas-tests", version: "0.0.0" });
+  const handler = createMcpHandler(() => createPlaygroundServer({ runs, shoot: fakeShoot }));
+  const client = new Client({ name: "playground-tests", version: "0.0.0" });
   await client.connect(
-    new StreamableHTTPClientTransport(new URL("http://personas.test/mcp"), {
+    new StreamableHTTPClientTransport(new URL("http://playground.test/mcp"), {
       fetch: (url, init) => handler.fetch(new Request(url, init)),
     }),
   );
@@ -53,7 +56,7 @@ const textOf = (r: Result) => r.content.find((c) => c.type === "text")?.text ?? 
 const runIdOf = (r: Result) => /Run id: (\S+)/.exec(textOf(r))?.[1] as string;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "personas-"));
+  root = mkdtempSync(join(tmpdir(), "playground-"));
   started = [];
   stopped = 0;
   shots = [];
@@ -75,54 +78,79 @@ describe("persona skills", () => {
   });
 });
 
-describe("persona tools", () => {
+describe("playground tools", () => {
   it("lists the tools and the personas", async () => {
     const { client } = await connect();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
+      "fluent_screenshot",
+      "fluent_start_site",
+      "fluent_stop_site",
       "persona_list",
       "persona_report",
-      "persona_screenshot",
-      "persona_start_site",
-      "persona_stop_site",
     ]);
     expect(textOf(await call(client, "persona_list"))).toContain("- persona-coach (bookings)");
   });
 
-  it("starts the persona's blueprint and refuses a port in use", async () => {
+  it("starts a site type's plain blueprint, or the AnyPress one when asked", async () => {
     const { client } = await connect();
-    const first = await call(client, "persona_start_site", { persona: "persona-coach" });
+    const plain = await call(client, "fluent_start_site", { site_type: "online-store" });
+    await call(client, "fluent_start_site", { site_type: "community", anypress: true, port: 9401 });
+    expect(started).toEqual([
+      { blueprint: `${BASE}plain/online-store.json`, port: 9400 },
+      { blueprint: `${BASE}community.json`, port: 9401 },
+    ]);
+    expect(runIdOf(plain)).toMatch(/^online-store-\d{8}T\d{6}$/);
+    expect(textOf(plain)).not.toContain("Persona:");
+  });
+
+  it("needs a site type or a persona, and refuses a persona on another site type", async () => {
+    const { client } = await connect();
+    const none = await call(client, "fluent_start_site", {});
+    expect(none.isError).toBe(true);
+    expect(textOf(none)).toContain("Give a site_type or a persona");
+    const mismatch = await call(client, "fluent_start_site", {
+      persona: "persona-coach",
+      site_type: "online-store",
+    });
+    expect(mismatch.isError).toBe(true);
+    expect(textOf(mismatch)).toContain("persona-coach runs on bookings");
+    expect(started).toEqual([]);
+  });
+
+  it("starts the persona's plain blueprint and refuses a port in use", async () => {
+    const { client } = await connect();
+    const first = await call(client, "fluent_start_site", { persona: "persona-coach" });
     expect(started).toEqual([
       {
-        blueprint:
-          "https://raw.githubusercontent.com/otaku-solutions/anypress-api/main/templates/anypress-store/playground/bookings.json",
+        blueprint: `${BASE}plain/bookings.json`,
         port: 9400,
       },
     ]);
     expect(textOf(first)).toContain("Site: http://127.0.0.1:9400");
     expect(existsSync(join(root, runIdOf(first)))).toBe(true);
 
-    const second = await call(client, "persona_start_site", { persona: "persona-shop-owner" });
+    const second = await call(client, "fluent_start_site", { persona: "persona-shop-owner" });
     expect(second.isError).toBe(true);
     expect(textOf(second)).toContain("Port 9400 is used");
   });
 
   it("refuses a persona that does not exist", async () => {
     const { client } = await connect();
-    const result = await call(client, "persona_start_site", { persona: "persona-astronaut" });
+    const result = await call(client, "fluent_start_site", { persona: "persona-astronaut" });
     expect(result.isError).toBe(true);
   });
 
   it("numbers screenshots in the run folder, signed in only for the admin", async () => {
     const { client } = await connect();
-    const id = runIdOf(await call(client, "persona_start_site", { persona: "persona-shop-owner" }));
-    const admin = await call(client, "persona_screenshot", {
+    const id = runIdOf(await call(client, "fluent_start_site", { persona: "persona-shop-owner" }));
+    const admin = await call(client, "fluent_screenshot", {
       run_id: id,
       path: "/wp-admin/admin.php?page=fluent-cart",
       as: "admin",
       name: "Orders list",
     });
-    await call(client, "persona_screenshot", {
+    await call(client, "fluent_screenshot", {
       run_id: id,
       path: "/shop/",
       as: "visitor",
@@ -139,7 +167,7 @@ describe("persona tools", () => {
 
   it("writes the report with only the skill's result labels", async () => {
     const { client } = await connect();
-    const id = runIdOf(await call(client, "persona_start_site", { persona: "persona-shop-owner" }));
+    const id = runIdOf(await call(client, "fluent_start_site", { persona: "persona-shop-owner" }));
     const bad = await call(client, "persona_report", {
       run_id: id,
       rows: [{ job: "Refund an order", result: "Mostly fine", what_happened: "?" }],
@@ -166,15 +194,57 @@ describe("persona tools", () => {
     expect(report.trimEnd().endsWith("the Coupons screen is under Marketing.")).toBe(true);
   });
 
+  it("writes a report only for a persona's site", async () => {
+    const { client } = await connect();
+    const id = runIdOf(await call(client, "fluent_start_site", { site_type: "website" }));
+    const result = await call(client, "persona_report", {
+      run_id: id,
+      rows: [{ job: "Send a newsletter", result: "Passed", what_happened: "Sent" }],
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("not started for a persona");
+    expect(existsSync(join(root, id, "report.md"))).toBe(false);
+  });
+
   it("stops the site and forgets the run", async () => {
     const { client } = await connect();
-    const id = runIdOf(await call(client, "persona_start_site", { persona: "persona-coach" }));
-    expect(textOf(await call(client, "persona_stop_site", { run_id: id }))).toContain(
+    const id = runIdOf(await call(client, "fluent_start_site", { persona: "persona-coach" }));
+    expect(textOf(await call(client, "fluent_stop_site", { run_id: id }))).toContain(
       `Stopped ${id}`,
     );
     expect(stopped).toBe(1);
-    const again = await call(client, "persona_stop_site", { run_id: id });
+    const again = await call(client, "fluent_stop_site", { run_id: id });
     expect(again.isError).toBe(true);
+  });
+});
+
+describe("startServerProcess", () => {
+  const server = (lines: string) =>
+    `process.stdout.write(${JSON.stringify(lines)}); setInterval(() => {}, 1000);`;
+
+  it("keeps the server running when the request that started it ends", async () => {
+    const request = new AbortController();
+    const http = `const s = require("node:http").createServer((q, r) => r.end("ok"));
+      s.listen(0, "127.0.0.1", () => console.log("Ready! WordPress is running on http://127.0.0.1:" + s.address().port));`;
+    const site = await startServerProcess(["-e", http], request.signal);
+    request.abort();
+    await new Promise((r) => setTimeout(r, 200));
+    expect(await (await fetch(site.url)).text()).toBe("ok");
+    await site.stop();
+    await expect(fetch(site.url)).rejects.toThrow();
+  });
+
+  it("stops the server when the start is cancelled before it is ready", async () => {
+    const request = new AbortController();
+    const starting = startServerProcess(["-e", server("Installing plugins\n")], request.signal);
+    request.abort(new Error("cancelled"));
+    await expect(starting).rejects.toThrow("cancelled");
+  });
+
+  it("reports the output when the server stops before it is ready", async () => {
+    await expect(
+      startServerProcess(["-e", "console.error('Blueprint step 4 failed'); process.exit(1)"]),
+    ).rejects.toThrow(/exit 1[\s\S]*Blueprint step 4 failed/);
   });
 });
 
