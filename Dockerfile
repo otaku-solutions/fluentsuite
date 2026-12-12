@@ -5,10 +5,11 @@ FROM node:22-bookworm-slim AS build
 WORKDIR /app
 RUN corepack enable
 COPY . .
-RUN pnpm install --frozen-lockfile \
-  && pnpm build \
+# Only the server and the packages it uses: the persona tools (packages/personas) run on a tester's machine.
+RUN pnpm install --frozen-lockfile --filter "fluentsuite..." \
+  && pnpm --filter "fluentsuite..." build \
   && rm -rf node_modules packages/*/node_modules \
-  && pnpm install --frozen-lockfile --prod --offline
+  && pnpm install --frozen-lockfile --prod --offline --filter "fluentsuite..."
 
 FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production \
