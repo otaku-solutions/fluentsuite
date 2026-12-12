@@ -234,6 +234,26 @@ IP or browser, and `[redacted]` for fields whose name or label matches a sensiti
 One entry is found through the side-effect-free list route; `GET submissions/{id}` and `form-submit` are never
 called, and the test mock records any call to them so tests can prove it.
 
+## ADR-011: Playground tools as their own server
+
+**Context.** The Fluent Playground plugin (`plugins/fluent-playground`) has agents start WordPress Playground
+practice sites with the free Fluent plugins, teach people on them and test the plugins as a kind of user. Written
+steps alone leave each agent to start the site, name screenshots and lay out the report its own way, so two runs of
+one persona are hard to compare.
+
+**Decision.** `packages/playground` is a separate binary, `fluentsuite-playground`, over stdio only. It is not a
+product of the combined server: it needs no WordPress site or Application Password, and it holds running Playground
+servers for the life of the connection, which a stateless HTTP server cannot. Five tools: `fluent_start_site` (the
+pinned `@wp-playground/cli`, PHP 8.3, with the store template's plain blueprint for a site type or a persona's site
+type, or the AnyPress blueprint when asked), `fluent_screenshot` (playwright-core; a visitor carries Playground's
+`playground_auto_login_already_happened` cookie so it stays signed out, and every page waits for the network to go
+quiet so Fluent's admin screens have their data), `fluent_stop_site`, `persona_list` and `persona_report` (the
+persona test's table and its five result labels, only for a site started for a persona). Each run gets a folder
+with `NN-name.png` screenshots and, for a persona, `report.md`. The persona list comes from the plugin's own skills,
+so a new persona needs no code.
+
+**Cost.** Node 24.18 or newer (the Playground CLI's floor) and a Chromium binary on the machine running it.
+
 ## Pinned versions
 
 | Package | Version | Why |
@@ -247,6 +267,8 @@ called, and the test mock records any call to them so tests can prove it.
 | `vitest` | 5.0.3 | Tests |
 | `@biomejs/biome` | 2.5.15 | Lint and format |
 | `esbuild` | 0.28.2 | View bundling |
+| `@wp-playground/cli` | 3.1.68 | Practice sites (`packages/playground`) |
+| `playwright-core` | 1.56.1 | Persona screenshots, CRM view tests |
 | Node.js | 22 LTS | Runtime |
 
 ## Not decided here
