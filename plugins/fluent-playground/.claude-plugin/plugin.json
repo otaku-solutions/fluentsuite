@@ -1,0 +1,21 @@
+{
+  "name": "fluent-playground",
+  "version": "0.1.0",
+  "description": "Play with, learn and test the free Fluent WordPress plugins (FluentCRM, FluentCart, Fluent Forms, FluentBooking, FluentCommunity, Fluent Support and more) on a WordPress Playground practice site filled with a made-up business. Includes persona tests and WordPress's own Playground skills.",
+  "author": { "name": "Otaku Solutions", "url": "https://otakusolutions.io" },
+  "homepage": "https://github.com/otaku-solutions/fluentsuite/tree/main/plugins/fluent-playground",
+  "repository": "https://github.com/otaku-solutions/fluentsuite",
+  "license": "GPL-2.0-or-later",
+  "keywords": [
+    "wordpress",
+    "fluent",
+    "fluentcrm",
+    "fluentcart",
+    "fluentcommunity",
+    "fluentbooking",
+    "playground",
+    "learning",
+    "testing",
+    "personas"
+  ]
+}
