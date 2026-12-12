@@ -258,6 +258,16 @@ describe("renderReport", () => {
     );
     expect(out.trimEnd().endsWith("| Book a session | Passed | Booked |  |")).toBe(true);
   });
+
+  it("keeps pipes, backslashes and line breaks inside their cell", () => {
+    const out = renderReport(
+      "persona-coach",
+      "bookings",
+      [{ job: "Path C:\\ and a|b", result: "Broken", what_happened: "ends with \\|\nnext line" }],
+      "",
+    );
+    expect(out).toContain("| Path C:\\\\ and a\\|b | Broken | ends with \\\\\\| next line |  |");
+  });
 });
 
 describe("the screenshot browser", () => {

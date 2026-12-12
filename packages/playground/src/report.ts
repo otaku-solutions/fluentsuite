@@ -11,7 +11,12 @@ export const ReportRow = z.object({
 });
 export type ReportRow = z.infer<typeof ReportRow>;
 
-const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
+// Backslashes first, so a backslash in the text can't undo the escape of a pipe after it.
+const cell = (text: string) =>
+  text
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|")
+    .replace(/\s*\n\s*/g, " ");
 
 /** The report in the skill's format: a heading, one table row per job, then the details. */
 export function renderReport(
