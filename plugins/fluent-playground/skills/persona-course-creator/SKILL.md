@@ -1,7 +1,7 @@
 ---
 name: persona-course-creator
 description: Play a course creator moving from LearnDash, Tutor LMS, Kajabi or Teachable to FluentCommunity courses, to test FluentCommunity courses, FluentCart course sales, FluentPlayer and FluentCRM the way a course creator uses them. Use with the fluent-persona-test skill.
-license: MIT
+license: GPL-2.0-or-later
 metadata:
   author: otakusolutions
   version: "0.1.0"

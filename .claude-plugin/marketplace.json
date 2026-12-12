@@ -9,9 +9,9 @@
   },
   "plugins": [
     {
-      "name": "fluent-personas",
-      "source": "./plugins/fluent-personas",
-      "description": "Act as a real kind of WordPress user and test the Fluent plugins on WordPress Playground."
+      "name": "fluent-playground",
+      "source": "./plugins/fluent-playground",
+      "description": "Play with, learn and test the free Fluent plugins on a WordPress Playground practice site."
     }
   ]
 }

@@ -10,10 +10,11 @@ FluentBooking, FluentCart, Fluent Support and FluentAffiliate.
 - **MCP Apps.** In-chat views such as a contact card, in hosts that support them.
 - **Skills.** Playbooks (`SKILL.md`) shipped with the server over the MCP Skills extension.
 - **Current MCP.** Built on the MCP 2026-07-28 specification: stateless, over stdio or Streamable HTTP.
-- **Fluent Personas.** An agent plugin of persona skills that test the Fluent plugins on WordPress
-  Playground as a shop owner, coach, course creator and others would. See
-  [plugins/fluent-personas](plugins/fluent-personas/README.md). Claude Code:
-  `/plugin install fluent-personas --marketplace otaku-solutions/fluentsuite`
+- **Fluent Playground.** An agent plugin that starts a WordPress Playground practice site with the
+  free Fluent plugins and a made-up business, then helps you play, learn each plugin and test it as a
+  shop owner, coach, course creator and others would. See
+  [plugins/fluent-playground](plugins/fluent-playground/README.md). Claude Code:
+  `/plugin install fluent-playground --marketplace otaku-solutions/fluentsuite`
 
 > **Not affiliated with WPManageNinja.** FluentSuite is an independent project. "FluentCRM",
 > "FluentSMTP", "Fluent Forms" and the other product names belong to WPManageNinja; they are used

@@ -1,7 +1,7 @@
 ---
 name: persona-events-host
 description: Play someone who runs webinars and live events for an audience, to test FluentEvent, FluentCommunity, FluentCart tickets and FluentCRM reminders the way an events host uses them. Use with the fluent-persona-test skill.
-license: MIT
+license: GPL-2.0-or-later
 metadata:
   author: otakusolutions
   version: "0.1.0"
