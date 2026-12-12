@@ -1,7 +1,7 @@
 name: Sync WordPress skills
 
 # Once a week, checks WordPress/agent-skills for changes and opens a pull
-# request that refreshes the copies in .claude/skills.
+# request that refreshes the copies in .claude/skills and the Fluent Playground plugin.
 on:
   schedule:
     - cron: "17 14 * * 1"
@@ -33,7 +33,7 @@ jobs:
           ADDED: ${{ steps.sync.outputs.added }}
           REMOVED: ${{ steps.sync.outputs.removed }}
         run: |
-          if [ -z "$(git status --porcelain .claude/skills)" ]; then
+          if [ -z "$(git status --porcelain .claude/skills plugins/fluent-playground/skills)" ]; then
             echo "The skills are up to date."
             exit 0
           fi
@@ -41,11 +41,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$branch"
-          git add .claude/skills
+          git add .claude/skills plugins/fluent-playground/skills
           git commit -m "Sync WordPress skills to agent-skills $COMMIT"
           git push --force origin "$branch"
           {
-            echo "Refreshes \`.claude/skills\` from [WordPress/agent-skills](https://github.com/WordPress/agent-skills/commit/$COMMIT) at \`$COMMIT\`."
+            echo "Refreshes \`.claude/skills\` and the Fluent Playground plugin's Playground skills from [WordPress/agent-skills](https://github.com/WordPress/agent-skills/commit/$COMMIT) at \`$COMMIT\`."
             echo
             if [ -n "$ADDED" ]; then echo "New skills to add to the table in \`.claude/skills/README.md\`: \`$ADDED\`."; echo; fi
             if [ -n "$REMOVED" ]; then echo "Removed upstream, still here (delete them and their table rows): \`$REMOVED\`."; echo; fi

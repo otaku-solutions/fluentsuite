@@ -1,7 +1,7 @@
 ---
 name: persona-coach
 description: Play a coach, therapist or consultant moving from Calendly or Acuity to FluentBooking, to test FluentBooking, FluentCart paid sessions, Fluent Forms intake and FluentCRM the way a coach uses them. Use with the fluent-persona-test skill.
-license: MIT
+license: GPL-2.0-or-later
 metadata:
   author: otakusolutions
   version: "0.1.0"

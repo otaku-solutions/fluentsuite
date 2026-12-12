@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Refreshes .claude/skills from WordPress/agent-skills (GPL-2.0-or-later).
+# Refreshes .claude/skills (and the Fluent Playground plugin's wp-playground
+# and blueprint skills) from WordPress/agent-skills (GPL-2.0-or-later).
 # Usage: .github/scripts/sync-wp-skills.sh [path-to-agent-skills-checkout]
 # Without a path it clones the latest main into a temporary folder.
 set -euo pipefail
@@ -21,6 +22,13 @@ for dir in "$built"/*/; do
   name="$(basename "$dir")"
   rm -rf "${dest:?}/$name"
   cp -R "$dir" "$dest/$name"
+done
+
+# The Fluent Playground plugin ships its own copies of the Playground skills.
+plugin_skills="$root/plugins/fluent-playground/skills"
+for name in wp-playground blueprint; do
+  rm -rf "${plugin_skills:?}/$name"
+  cp -R "$built/$name" "$plugin_skills/$name"
 done
 
 # Skills removed upstream: listed, not deleted, so a person decides.

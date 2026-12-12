@@ -1,7 +1,7 @@
 ---
 name: persona-community-builder
 description: Play a paid-community owner moving from Circle, Skool or BuddyBoss to FluentCommunity, to test FluentCommunity, FluentCart memberships and FluentCRM the way a community builder uses them. Use with the fluent-persona-test skill.
-license: MIT
+license: GPL-2.0-or-later
 metadata:
   author: otakusolutions
   version: "0.1.0"

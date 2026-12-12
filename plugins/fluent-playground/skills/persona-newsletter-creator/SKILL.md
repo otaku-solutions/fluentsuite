@@ -1,7 +1,7 @@
 ---
 name: persona-newsletter-creator
 description: Play a blogger or creator whose business is a newsletter, moving from Mailchimp, ConvertKit or ActiveCampaign to FluentCRM, to test FluentCRM, Fluent Forms and FluentSMTP the way a newsletter creator uses them. Use with the fluent-persona-test skill.
-license: MIT
+license: GPL-2.0-or-later
 metadata:
   author: otakusolutions
   version: "0.1.0"

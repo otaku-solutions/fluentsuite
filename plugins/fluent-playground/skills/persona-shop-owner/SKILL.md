@@ -1,7 +1,7 @@
 ---
 name: persona-shop-owner
 description: Play a small online shop owner moving from WooCommerce to FluentCart, to test FluentCart, FluentCRM, Fluent Forms, Fluent Support and FluentAffiliate the way a shop owner uses them. Use with the fluent-persona-test skill.
-license: MIT
+license: GPL-2.0-or-later
 metadata:
   author: otakusolutions
   version: "0.1.0"

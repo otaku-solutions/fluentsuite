@@ -1,7 +1,7 @@
 ---
 name: persona-agency-client-site
 description: Play a freelancer or agency building and running a client's business site with the Fluent plugins, to test Fluent Forms, FluentBooking, FluentCRM and Fluent Support the way an agency sets them up for a client. Use with the fluent-persona-test skill.
-license: MIT
+license: GPL-2.0-or-later
 metadata:
   author: otakusolutions
   version: "0.1.0"
