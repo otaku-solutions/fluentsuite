@@ -25,6 +25,8 @@ jobs:
           node-version: 22
       - name: Build and copy the latest skills
         id: sync
+        # bash -eo pipefail: a failing script fails the step even though tee succeeds.
+        shell: bash
         run: .github/scripts/sync-wp-skills.sh | tee -a "$GITHUB_OUTPUT"
       - name: Open or update the pull request
         env:
