@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fluent-personas",
+  "version": "0.1.0",
+  "description": "Persona skills that let an AI agent act as a real kind of WordPress user (shop owner, community builder, course creator, agency, events host, newsletter creator, coach) and test the Fluent plugins on a WordPress Playground site filled with that person's business.",
+  "author": { "name": "Otaku Solutions", "url": "https://otakusolutions.io" },
+  "homepage": "https://github.com/otaku-solutions/fluentsuite/tree/main/plugins/fluent-personas",
+  "repository": "https://github.com/otaku-solutions/fluentsuite",
+  "license": "MIT",
+  "keywords": [
+    "wordpress",
+    "fluent",
+    "fluentcrm",
+    "fluentcart",
+    "fluentcommunity",
+    "fluentbooking",
+    "testing",
+    "personas",
+    "playground"
+  ]
+}

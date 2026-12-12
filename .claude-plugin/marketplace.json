@@ -1,0 +1,17 @@
+{
+  "name": "fluentsuite",
+  "owner": {
+    "name": "Otaku Solutions",
+    "url": "https://otakusolutions.io"
+  },
+  "metadata": {
+    "description": "Plugins from the FluentSuite project for working with the Fluent WordPress plugins."
+  },
+  "plugins": [
+    {
+      "name": "fluent-personas",
+      "source": "./plugins/fluent-personas",
+      "description": "Act as a real kind of WordPress user and test the Fluent plugins on WordPress Playground."
+    }
+  ]
+}
