@@ -47,10 +47,15 @@ The skills follow the open [Agent Skills](https://agentskills.io) format and the
 
 **Other agents that read Agent Skills** (GitHub Copilot and others): copy the folders in `skills/` into your agent's skills folder, for example `~/.agents/skills/`.
 
+## Tools
+
+The plugin also starts an MCP server, [`fluentsuite-playground`](../../packages/playground) from npm (`npx -y fluentsuite-playground@0`), with fixed tools to start a practice site, take screenshots, stop it and write persona test reports. Agents without it use the skills' shell commands instead.
+
 ## Needs
 
-- Node.js 24.18 or newer for the Playground command line, or only a browser for a Playground in a browser tab.
-- A browser the agent can drive (Playwright or your agent's browser tool) for the learning and test jobs.
+- **Claude Code on the web** (any paid Claude plan) already has everything: a fresh session starts practice sites and takes screenshots with no setup.
+- On your own computer: Node.js (the Playground command line asks for 24.18 or newer) and Google Chrome or Playwright's Chromium for screenshots.
+- With only a browser, a practice site opens in a browser tab instead, but the agent can't drive it there.
 
 ## Try the same on AnyPress
 
