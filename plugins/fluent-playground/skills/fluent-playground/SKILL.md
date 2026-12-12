@@ -30,7 +30,7 @@ Blueprint for a site type:
 
 ## Start it
 
-If the `fluent_start_site` tool is available (the `fluentsuite-personas` MCP server), use it: it starts the site, waits until it is ready and gives a run id for screenshots.
+If the `fluent_start_site` tool is available (the plugin's `fluent-playground` MCP server, npm package `fluentsuite-playground`), use it: it starts the site, waits until it is ready and gives a run id for screenshots.
 
 Otherwise, with a shell and Node.js 24.18 or newer:
 
@@ -40,7 +40,7 @@ npx @wp-playground/cli@latest server --port=9400 --php=8.3 \
   --blueprint=https://raw.githubusercontent.com/otaku-solutions/anypress-api/main/templates/anypress-store/playground/plain/$SITE.json
 ```
 
-Wait for `Ready! WordPress is running on http://127.0.0.1:9400`. It takes a few minutes while the plugins install and the business is filled in. Visiting `/wp-admin/` signs you in as the admin.
+Wait for `Ready! WordPress is running on http://127.0.0.1:9400`. It takes a few minutes while the plugins install and the business is filled in. Visiting `/wp-admin/` signs you in as the admin. FluentHub's workspace is on: every Fluent plugin opens from one sidebar (CRM, Commerce, Forms, Support Tickets and the rest), and FluentHub's own screen (`/wp-admin/admin.php?page=fluent-toolkit`) lists them.
 
 With only a browser, open `https://demo.anypress.site/?blueprint-url=<the blueprint URL>`. The site lives in that tab: closing it ends the site, and a private window starts a different, empty one.
 

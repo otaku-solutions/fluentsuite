@@ -1,0 +1,48 @@
+# Publishes packages/playground to npm as fluentsuite-playground when a tag like playground-v0.1.0 is pushed.
+# Uses npm Trusted Publishing (GitHub's OIDC token), so no npm token is stored. The first version is published by
+# hand, then this workflow is trusted on the package's npm page (packages/playground/README.md, Releasing).
+name: Release fluentsuite-playground
+
+on:
+  push:
+    tags: ['playground-v*']
+  # Or run it by hand on main: releases the version in package.json.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # npm Trusted Publishing and provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - name: Check the tag (or branch, when run by hand) matches package.json
+        working-directory: packages/playground
+        run: |
+          expected="playground-v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "::error::Run it by hand on main only (got $GITHUB_REF)"
+              exit 1
+            fi
+          elif [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json (expected $expected)"
+            exit 1
+          fi
+      # Trusted Publishing needs npm 11.5.1 or newer.
+      - run: npm install -g npm@11
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter fluentsuite-playground build
+      - run: pnpm exec vitest run packages/playground
+      - name: Publish
+        working-directory: packages/playground
+        run: npm publish --provenance --access public
