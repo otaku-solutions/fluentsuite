@@ -26,7 +26,9 @@ done
 
 # The Fluent Playground plugin ships its own copies of the Playground skills.
 plugin_skills="$root/plugins/fluent-playground/skills"
+# A skill removed upstream keeps its copy here; it shows in "removed" below.
 for name in wp-playground blueprint; do
+  [ -d "$built/$name" ] || continue
   rm -rf "${plugin_skills:?}/$name"
   cp -R "$built/$name" "$plugin_skills/$name"
 done
