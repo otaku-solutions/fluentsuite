@@ -44,7 +44,7 @@ export function createPlaygroundServer({
   personas = loadPersonas(),
 }: PlaygroundServerDeps) {
   const server = new McpServer(
-    { name: "fluentsuite-playground", version: "0.1.0", title: "Fluent Playground" },
+    { name: "fluentsuite-playground", version: "0.1.1", title: "Fluent Playground" },
     { instructions: INSTRUCTIONS },
   );
   const names = personas.map((p) => p.name) as [string, ...string[]];
@@ -122,9 +122,14 @@ export function createPlaygroundServer({
     async ({ run_id, path, as, name, width }) =>
       guarded(async () => {
         const run = runs.get(run_id);
+        // "//host/" and "/\\host/" also start with "/": only pages of the run's own site.
+        const url = new URL(path, `${run.url}/`);
+        if (url.origin !== new URL(run.url).origin) {
+          throw new Error(`${path} is not a page of this run's site.`);
+        }
         const file = screenshotFile(run, name);
         await shoot({
-          url: new URL(path, `${run.url}/`).href,
+          url: url.href,
           signedIn: as === "admin",
           file,
           width,

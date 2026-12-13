@@ -48,7 +48,7 @@ export function loadPersonas(dir: string = skillsDir()): Persona[] {
     .filter((d) => d.isDirectory() && d.name.startsWith("persona-"))
     .map((d) => {
       const text = readFileSync(`${dir}/${d.name}/SKILL.md`, "utf8");
-      const yaml = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? "";
+      const yaml = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "";
       const front = Frontmatter.parse(parseYaml(yaml));
       const siteType = z.enum(SITE_TYPES).parse(SITE_TYPE_LINE.exec(text)?.[1]);
       return { name: front.name, description: front.description, siteType };
