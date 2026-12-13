@@ -16,7 +16,10 @@ const cell = (text: string) =>
   text
     .replace(/\\/g, "\\\\")
     .replace(/\|/g, "\\|")
-    .replace(/\s*\n\s*/g, " ");
+    .split(/\r\n|\r|\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== "")
+    .join(" ");
 
 /** The report in the skill's format: a heading, one table row per job, then the details. */
 export function renderReport(

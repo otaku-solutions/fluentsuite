@@ -36,16 +36,6 @@ Screenshots use the first browser that starts: `FLUENT_PLAYGROUND_CHROMIUM` if s
 | `FLUENT_PLAYGROUND_CHROMIUM` | The first browser that starts (above) | Path to a Chrome or Chromium binary |
 | `FLUENT_PLAYGROUND_SKILLS` | The plugin's `skills` folder | Where the persona skills are read from |
 
-## Releasing
-
-Raise `version` in `package.json` in the pull request. After it merges, push a tag `playground-v<version>`; the **Release fluentsuite-playground** workflow checks the tag, builds, tests and publishes with provenance through npm Trusted Publishing, so no npm token is stored.
-
-The first version has to be published once by hand by the npm account that will own the package (`npm publish --access public` in this folder, after `pnpm build`). Then trust the workflow, with npm 11.15.0 or newer:
-
-```sh
-npm trust github fluentsuite-playground --file release-playground.yml --repo otaku-solutions/fluentsuite --allow-publish
-```
-
 ## License
 
 The server's code is MIT. The package also carries the plugin's persona skills (`skills/`, copied in when it is packed), which are GPL-2.0-or-later.

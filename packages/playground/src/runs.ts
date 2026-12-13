@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -25,7 +26,8 @@ export type StartServer = (options: {
   signal?: AbortSignal;
 }) => Promise<{ url: string; stop: () => Promise<void> }>;
 
-const READY = /WordPress is running on (http:\/\/\S+)/;
+// The whitespace after the address: output can arrive split inside it.
+const READY = /WordPress is running on (http:\/\/\S+)\s/;
 
 /**
  * Runs `args` with this Node and resolves once its output has the Playground ready line. The signal cancels only
@@ -35,6 +37,7 @@ export function startServerProcess(
   args: readonly string[],
   signal?: AbortSignal,
 ): Promise<{ url: string; stop: () => Promise<void> }> {
+  if (signal?.aborted) return Promise.reject(signal.reason);
   const child: ChildProcess = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "pipe"] });
   const stop = () =>
     new Promise<void>((resolve) => {
@@ -80,6 +83,12 @@ export const startPlayground: StartServer = ({ blueprint, port, signal }) => {
 /** The practice sites this server started, by run id. Lives as long as the server process. */
 export class Runs {
   readonly #runs = new Map<string, Run>();
+  /** Sites still starting, by run id: their port and how to cancel them. */
+  readonly #starting = new Map<
+    string,
+    { port: number; cancel: AbortController; done: Promise<unknown> }
+  >();
+  #closing = false;
 
   constructor(
     private readonly root: string,
@@ -92,15 +101,35 @@ export class Runs {
         throw new Error(`Port ${port} is used by run ${run.id}. Stop it or pick another port.`);
       }
     }
+    for (const [id, starting] of this.#starting) {
+      if (starting.port === port) {
+        throw new Error(
+          `Port ${port} is used by run ${id}, which is still starting. Pick another port.`,
+        );
+      }
+    }
+    if (this.#closing) throw new Error("The server is shutting down.");
     const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "");
-    const id = `${site.persona?.name ?? site.siteType}-${stamp}`;
+    const id = `${site.persona?.name ?? site.siteType}-${stamp}-${randomUUID().slice(0, 6)}`;
     const dir = join(this.root, id);
     mkdirSync(dir, { recursive: true });
-    const server = await this.start({
+    const cancel = new AbortController();
+    const started = this.start({
       blueprint: blueprintUrl(site.siteType, site.anypress),
       port,
-      ...(signal ? { signal } : {}),
+      signal: signal ? AbortSignal.any([signal, cancel.signal]) : cancel.signal,
     });
+    this.#starting.set(id, { port, cancel, done: started.catch(() => undefined) });
+    let server: Awaited<typeof started>;
+    try {
+      server = await started;
+    } finally {
+      this.#starting.delete(id);
+    }
+    if (this.#closing) {
+      await server.stop();
+      throw new Error("The server is shutting down.");
+    }
     const run = { ...site, id, url: server.url, dir, screenshots: 0, stop: server.stop };
     this.#runs.set(id, run);
     return run;
@@ -118,7 +147,12 @@ export class Runs {
     this.#runs.delete(id);
   }
 
+  /** Stops every site, including ones still starting. */
   async closeAll(): Promise<void> {
+    this.#closing = true;
+    const starting = [...this.#starting.values()];
+    for (const { cancel } of starting) cancel.abort(new Error("The server is shutting down."));
+    await Promise.all(starting.map(({ done }) => done));
     await Promise.all([...this.#runs.keys()].map((id) => this.close(id)));
   }
 }

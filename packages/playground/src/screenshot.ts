@@ -45,8 +45,7 @@ export async function launchFirst<T>(
 
 /** Headless Chromium through playwright-core, from the first browser in browserCandidates() that starts. */
 export const shootWithChromium: Shoot = async ({ url, signedIn, file, width }) => {
-  browser ??= await launchFirst(browserCandidates(), (options) => chromium.launch(options));
-  const context = await browser.newContext({ viewport: { width, height: 900 } });
+  const context = await (await sharedBrowser()).newContext({ viewport: { width, height: 900 } });
   try {
     // Playground signs every new browser in as the admin; its own logout cookie keeps a visitor signed out.
     if (!signedIn) {
@@ -63,7 +62,30 @@ export const shootWithChromium: Shoot = async ({ url, signedIn, file, width }) =
   }
 };
 
+/** Runs `fn` once for every caller that arrives while a call is still running; the next call after it runs again. */
+export function shareInFlight<T>(fn: () => Promise<T>): {
+  run: () => Promise<T>;
+  inFlight: () => Promise<T> | undefined;
+} {
+  let pending: Promise<T> | undefined;
+  return {
+    run: () =>
+      (pending ??= fn().finally(() => {
+        pending = undefined;
+      })),
+    inFlight: () => pending,
+  };
+}
+
+/** One browser for every screenshot: screenshots taken at the same time share its launch. */
+const launch = shareInFlight(async () => {
+  browser = await launchFirst(browserCandidates(), (options) => chromium.launch(options));
+  return browser;
+});
+const sharedBrowser = (): Promise<Browser> => (browser ? Promise.resolve(browser) : launch.run());
+
 export async function closeBrowser(): Promise<void> {
+  await launch.inFlight()?.catch(() => undefined);
   await browser?.close();
   browser = undefined;
 }
