@@ -1,6 +1,6 @@
 ---
 name: fluent-playground
-description: Start, use and stop a WordPress Playground practice site with the free Fluent plugins (FluentCRM, FluentCart, Fluent Forms, FluentBooking, FluentCommunity, Fluent Support, FluentAffiliate, FluentSMTP, FluentPlayer and more) already filled with a made-up business. Use whenever someone wants to try, play with, learn, demo or test a Fluent plugin without touching a real site.
+description: Start, use and stop a WordPress Playground practice site with the free Fluent plugins (FluentCRM, FluentCart, Fluent Forms, FluentBooking, FluentCommunity, Fluent Support, FluentAffiliate, FluentSMTP, FluentPlayer, FluentComments and more) already filled with a made-up business. Use whenever someone wants to try, play with, learn, demo or test a Fluent plugin without touching a real site.
 license: GPL-2.0-or-later
 metadata:
   author: otakusolutions
@@ -15,7 +15,7 @@ A practice site is WordPress on [WordPress Playground](https://wordpress.org/pla
 
 | Site type | Business | Free plugins on it |
 |---|---|---|
-| `website` | Weeknight Table, a food blog with a newsletter | FluentCRM, Fluent Forms, FluentSMTP, FluentAuth, FluentPlayer, FluentSnippets, Ninja Tables, Ninja Charts, WP Social Ninja, FluentHub |
+| `website` | Weeknight Table, a food blog with a newsletter | FluentCRM, Fluent Forms, FluentSMTP, FluentAuth, FluentPlayer, FluentSnippets, FluentComments (on blog posts), Ninja Tables, Ninja Charts, WP Social Ninja, FluentHub |
 | `bookings` | Calm Roots Wellness, a massage and coaching studio | The website's, plus FluentBooking, FluentCart and Fluent Support |
 | `bookings-law-office` | Alder & Finch Law, a four-lawyer firm with routed consultations | The same as `bookings` |
 | `online-store` | Thread & Co., a small clothing brand | The website's, plus FluentCart, FluentAffiliate and Fluent Support |

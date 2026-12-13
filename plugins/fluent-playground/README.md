@@ -1,6 +1,6 @@
 # Fluent Playground
 
-Skills that let an AI agent start a practice WordPress site with the free Fluent plugins (FluentCart, FluentCRM, Fluent Forms, FluentBooking, FluentCommunity, Fluent Support, FluentAffiliate, FluentSMTP, FluentPlayer), filled with a made-up business, and then help you play with it, learn how each plugin works and test it the way real users would. Sites run on [WordPress Playground](https://wordpress.org/playground/): nothing is installed on a real server and nothing is kept when you stop.
+Skills that let an AI agent start a practice WordPress site with the free Fluent plugins (FluentCart, FluentCRM, Fluent Forms, FluentBooking, FluentCommunity, Fluent Support, FluentAffiliate, FluentSMTP, FluentPlayer, FluentComments), filled with a made-up business, and then help you play with it, learn how each plugin works and test it the way real users would. Sites run on [WordPress Playground](https://wordpress.org/playground/): nothing is installed on a real server and nothing is kept when you stop.
 
 Ask your agent, for example: "Start a Fluent practice shop", "Show me how FluentBooking round-robin calendars work" or "Test FluentCart refunds as the shop owner persona."
 
@@ -24,7 +24,7 @@ Ask your agent, for example: "Start a Fluent practice shop", "Show me how Fluent
 
 | Site type | Business | Free plugins on it |
 |---|---|---|
-| `website` | Weeknight Table, a food blog with a newsletter | FluentCRM, Fluent Forms, FluentSMTP, FluentAuth, FluentPlayer, FluentSnippets, Ninja Tables, Ninja Charts, WP Social Ninja, FluentHub |
+| `website` | Weeknight Table, a food blog with a newsletter | FluentCRM, Fluent Forms, FluentSMTP, FluentAuth, FluentPlayer, FluentSnippets, FluentComments (on blog posts), Ninja Tables, Ninja Charts, WP Social Ninja, FluentHub |
 | `bookings` | Calm Roots Wellness, a massage and coaching studio | The website's, plus FluentBooking, FluentCart and Fluent Support |
 | `bookings-law-office` | Alder & Finch Law, a four-lawyer firm with routed consultations | The same as `bookings` |
 | `online-store` | Thread & Co., a small clothing brand | The website's, plus FluentCart, FluentAffiliate and Fluent Support |
