@@ -44,7 +44,7 @@ export function createPlaygroundServer({
   personas = loadPersonas(),
 }: PlaygroundServerDeps) {
   const server = new McpServer(
-    { name: "fluentsuite-playground", version: "0.1.0", title: "Fluent Playground" },
+    { name: "fluentsuite-playground", version: "0.1.1", title: "Fluent Playground" },
     { instructions: INSTRUCTIONS },
   );
   const names = personas.map((p) => p.name) as [string, ...string[]];
