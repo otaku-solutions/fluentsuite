@@ -279,6 +279,25 @@ describe("Runs", () => {
     expect(String(cancelled)).toContain("shutting down");
     await expect(runs.open(site, 9401)).rejects.toThrow("shutting down");
   });
+
+  it("waits for a site that finished starting during shutdown to stop", async () => {
+    let stoppedAt = 0;
+    const quickStart: StartServer = async ({ port }) => ({
+      url: `http://127.0.0.1:${port}`,
+      stop: () =>
+        new Promise((r) =>
+          setTimeout(() => {
+            stoppedAt = Date.now();
+            r();
+          }, 50),
+        ),
+    });
+    const runs = new Runs(root, quickStart);
+    const starting = runs.open(site, 9400);
+    await runs.closeAll();
+    expect(stoppedAt).toBeGreaterThan(0);
+    await expect(starting).rejects.toThrow("shutting down");
+  });
 });
 
 describe("startServerProcess", () => {
@@ -307,6 +326,19 @@ describe("startServerProcess", () => {
     const site = await startServerProcess(["-e", pieces]);
     await site.stop();
     expect(site.url).toBe("http://127.0.0.1:9400");
+  });
+
+  it("settles a cancelled start only once the server has exited", async () => {
+    const request = new AbortController();
+    const marker = join(root, "exited");
+    const slowExit = `process.on("SIGTERM", () => setTimeout(() => {
+        require("node:fs").writeFileSync(${JSON.stringify(marker)}, ""); process.exit(0); }, 250));
+      process.stdout.write("Installing plugins\\n"); setInterval(() => {}, 1000);`;
+    const starting = startServerProcess(["-e", slowExit], request.signal);
+    await new Promise((r) => setTimeout(r, 300));
+    request.abort(new Error("cancelled"));
+    await expect(starting).rejects.toThrow("cancelled");
+    expect(existsSync(marker)).toBe(true);
   });
 
   it("starts nothing when the start was cancelled before it began", async () => {

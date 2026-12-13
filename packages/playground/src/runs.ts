@@ -48,9 +48,11 @@ export function startServerProcess(
   return new Promise((resolve, reject) => {
     let log = "";
     let ready = false;
+    let cancelled = false;
+    // Settles only once the child has exited, with the reason it was cancelled for.
     const onAbort = () => {
-      reject(signal?.reason);
-      void stop();
+      cancelled = true;
+      void stop().then(() => reject(signal?.reason));
     };
     const onData = (chunk: Buffer) => {
       if (ready) return;
@@ -63,9 +65,10 @@ export function startServerProcess(
     };
     child.stdout?.on("data", onData);
     child.stderr?.on("data", onData);
-    child.once("exit", (code) =>
-      reject(new Error(`Playground stopped before it was ready (exit ${code}):\n${log}`)),
-    );
+    child.once("exit", (code) => {
+      if (!cancelled)
+        reject(new Error(`Playground stopped before it was ready (exit ${code}):\n${log}`));
+    });
     signal?.addEventListener("abort", onAbort, { once: true });
   });
 }
@@ -119,16 +122,20 @@ export class Runs {
       port,
       signal: signal ? AbortSignal.any([signal, cancel.signal]) : cancel.signal,
     });
-    this.#starting.set(id, { port, cancel, done: started.catch(() => undefined) });
+    // The start and, when shutdown began meanwhile, stopping what started: closeAll waits for both.
+    const starting = started.then(async (server) => {
+      if (this.#closing) {
+        await server.stop();
+        throw new Error("The server is shutting down.");
+      }
+      return server;
+    });
+    this.#starting.set(id, { port, cancel, done: starting.catch(() => undefined) });
     let server: Awaited<typeof started>;
     try {
-      server = await started;
+      server = await starting;
     } finally {
       this.#starting.delete(id);
-    }
-    if (this.#closing) {
-      await server.stop();
-      throw new Error("The server is shutting down.");
     }
     const run = { ...site, id, url: server.url, dir, screenshots: 0, stop: server.stop };
     this.#runs.set(id, run);
