@@ -1,0 +1,11 @@
+{
+  "name": "fluentsuite",
+  "plugins": [
+    {
+      "name": "fluent-playground",
+      "source": { "source": "local", "path": "./plugins/fluent-playground" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}
