@@ -84,3 +84,10 @@ bd.db
 # Issue export (kept local; the issues live on DoltHub)
 issues.jsonl
 export-state.json
+
+# Local-only files bd and its tooling write (not part of bd init's template)
+dolt-backup*.json
+.~issues.jsonl.*
+.auto-import-issues.jsonl
+cc-task-map.json
+interactions.jsonl.lock
