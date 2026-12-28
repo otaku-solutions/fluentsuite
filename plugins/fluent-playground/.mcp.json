@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "fluent-playground": {
+      "command": "npx",
+      "args": ["-y", "fluentsuite-playground@0"]
+    }
+  }
+}
