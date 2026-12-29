@@ -32,7 +32,7 @@ describe.skipIf(!live)("live: Fluent Forms test site", () => {
     });
 
   it("lists the test forms and opens an unread entry without marking it read", async () => {
-    const conn = await connectInProcess(factory());
+    const conn = await connectInProcess(await factory());
     try {
       const list = await conn.client.callTool({
         name: "forms_list",
@@ -65,7 +65,7 @@ describe.skipIf(!live)("live: Fluent Forms test site", () => {
   });
 
   it("builds a report", async () => {
-    const conn = await connectInProcess(factory());
+    const conn = await connectInProcess(await factory());
     try {
       const report = await conn.client.callTool({ name: "forms_report", arguments: {} });
       expect(report.isError).toBeFalsy();

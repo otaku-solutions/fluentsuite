@@ -1,12 +1,16 @@
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import {
+  DIRECTORY_MIME_TYPE,
+  RESOURCES_DIRECTORY_READ_METHOD,
+  SKILLS_EXTENSION_ID,
+} from "@modelcontextprotocol/server/ext/skills";
 import { afterEach, describe, expect, it } from "vitest";
 import * as z from "zod/v4";
 import { parseConfig } from "../src/config.js";
 import { FluentSuiteError } from "../src/errors.js";
 import { guardedWrite, previewText, writeControls } from "../src/safety.js";
 import { createServerFactory, type Product } from "../src/server.js";
-import { loadSkills, SKILLS_EXTENSION_ID } from "../src/skills.js";
 import { connectInProcess, textOf } from "../src/testing.js";
 import { defineTool } from "../src/tool.js";
 
@@ -24,7 +28,7 @@ const demoProduct: Product = {
       file: `${fixtures}views/demo.html`,
     },
   ],
-  skills: loadSkills(`${fixtures}skills`),
+  skills: `${fixtures}skills`,
   tools: () => [
     defineTool({
       name: "demo_echo",
@@ -67,11 +71,12 @@ const demoProduct: Product = {
   ],
 };
 
-function config(writes: boolean) {
+function config(writes: boolean, products?: Array<"crm" | "forms">) {
   return parseConfig({
     site: { url: "https://crm.example.test", username: "admin", applicationPassword: "x" },
     writes: { enabled: writes },
     logLevel: "silent",
+    ...(products ? { products } : {}),
   });
 }
 
@@ -83,7 +88,7 @@ afterEach(async () => {
 
 async function connect(writes: boolean) {
   const conn = await connectInProcess(
-    createServerFactory({ config: config(writes), products: [demoProduct] }),
+    await createServerFactory({ config: config(writes), products: [demoProduct] }),
   );
   close = conn.close;
   return conn.client;
@@ -94,7 +99,7 @@ describe("server assembly (MCP 2026-07-28, in-process)", () => {
     const client = await connect(false);
     expect(client.getProtocolEra()).toBe("modern");
     const caps = client.getServerCapabilities();
-    expect(caps?.extensions?.[SKILLS_EXTENSION_ID]).toEqual({ directoryRead: false });
+    expect(caps?.extensions?.[SKILLS_EXTENSION_ID]).toEqual({ directoryRead: true });
     expect(client.getInstructions()).toContain("READ-ONLY");
   });
 
@@ -146,6 +151,7 @@ describe("server assembly (MCP 2026-07-28, in-process)", () => {
     });
     const list = await client.request({ method: "skills/list", params: {} }, SkillsList);
     expect(list.cacheScope).toBe("public");
+    expect(list.ttlMs).toBe(300_000);
     const entry = list.skills[0];
     expect(entry.uri).toBe("skill://demo-skill/SKILL.md");
     expect(entry.frontmatter).toEqual({
@@ -179,6 +185,39 @@ describe("server assembly (MCP 2026-07-28, in-process)", () => {
         z.looseObject({}),
       ),
     ).rejects.toMatchObject({ code: -32602 });
+    await expect(client.readResource({ uri: "skill://demo-skill/missing.md" })).rejects.toThrow();
+  });
+
+  it("lists a skill's folder through resources/directory/read", async () => {
+    const client = await connect(false);
+    const dir = await client.request(
+      { method: RESOURCES_DIRECTORY_READ_METHOD, params: { uri: "skill://demo-skill" } },
+      z.looseObject({
+        resources: z.array(z.looseObject({ uri: z.string(), mimeType: z.string().optional() })),
+      }),
+    );
+    expect(dir.resources.map((r) => [r.uri, r.mimeType])).toEqual([
+      ["skill://demo-skill/SKILL.md", "text/markdown"],
+      ["skill://demo-skill/references", DIRECTORY_MIME_TYPE],
+    ]);
+  });
+
+  it("fails at startup on duplicate skill names, misnamed skills and missing frontmatter", async () => {
+    const twice = createServerFactory({
+      config: config(false, ["crm", "forms"]),
+      products: [demoProduct, { ...demoProduct, id: "forms" }],
+    });
+    await expect(twice).rejects.toThrow('Duplicate skill name "demo-skill"');
+    const misnamed = createServerFactory({
+      config: config(false),
+      products: [{ ...demoProduct, skills: `${fixtures}skills-misnamed` }],
+    });
+    await expect(misnamed).rejects.toThrow(/must match the last path segment "folder-name"/);
+    const plain = createServerFactory({
+      config: config(false),
+      products: [{ ...demoProduct, skills: `${fixtures}skills-no-frontmatter` }],
+    });
+    await expect(plain).rejects.toThrow(/frontmatter/);
   });
 
   it("serves MCP Apps views with the MCP Apps MIME type", async () => {

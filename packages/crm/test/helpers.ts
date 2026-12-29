@@ -4,7 +4,7 @@ import { crmProduct } from "../src/index.js";
 import { createMockFluentCrm } from "./mock-fluentcrm.js";
 
 /** A FluentSuite server with only the CRM module, wired to the mock FluentCRM site. */
-export function createCrmTestServer(
+export async function createCrmTestServer(
   options: { writes?: boolean; applicationPassword?: string } = {},
 ) {
   const mock = createMockFluentCrm();
@@ -19,6 +19,6 @@ export function createCrmTestServer(
     request: { retries: 0 },
     logLevel: "silent",
   });
-  const factory = createServerFactory({ config, products: [crmProduct], fetch: mock.fetch });
+  const factory = await createServerFactory({ config, products: [crmProduct], fetch: mock.fetch });
   return { mock, factory, connect: (opts?: { ui?: boolean }) => connectInProcess(factory, opts) };
 }

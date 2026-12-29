@@ -54,7 +54,7 @@ async function connect(
     logLevel: "silent",
   });
   const conn = await connectInProcess(
-    createServerFactory({ config, products: [crmProduct], fetch }),
+    await createServerFactory({ config, products: [crmProduct], fetch }),
   );
   close = conn.close;
   const call = async (name: string, args: Record<string, unknown>) => {

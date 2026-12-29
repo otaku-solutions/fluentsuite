@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { textOf } from "@fluentsuite/core/testing";
 import { Client } from "@modelcontextprotocol/client";
+import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createMockFluentCrm } from "../../crm/test/mock-fluentcrm.js";
@@ -41,7 +42,7 @@ describe.skipIf(!built)("fluentsuite binary over stdio", () => {
   });
   afterAll(() => new Promise<void>((resolve) => site.close(() => resolve())));
 
-  it("starts read-only, negotiates 2026-07-28 and answers a contact profile", async () => {
+  it("starts read-only, negotiates 2026-07-28, answers a contact profile and serves skills", async () => {
     const client = new Client(
       { name: "e2e", version: "0" },
       { versionNegotiation: { mode: { pin: "2026-07-28" } } },
@@ -56,6 +57,7 @@ describe.skipIf(!built)("fluentsuite binary over stdio", () => {
           FLUENTSUITE_ALLOW_INSECURE_HTTP: "true",
           FLUENTSUITE_WP_USER: "fluentsuite-test",
           FLUENTSUITE_WP_APP_PASSWORD: "test pass word abcd efgh ijkl",
+          FLUENTSUITE_PRODUCTS: "crm,smtp,forms",
           FLUENTSUITE_LOG_LEVEL: "error",
         },
         stderr: "pipe",
@@ -71,6 +73,18 @@ describe.skipIf(!built)("fluentsuite binary over stdio", () => {
         arguments: { email: "omar@example.test" },
       });
       expect(textOf(result)).toContain("Omar Haddad <omar@example.test> (contact #1533)");
+      // Every product's skills, served from the built packages as one catalog and verified by the
+      // SDK's client against their digests.
+      const host = new SkillsClient(client);
+      const { skills } = await host.list();
+      for (const skill of skills) expect((await host.read(skill)).verified).toBe(true);
+      expect(skills.map((s) => s.uri)).toEqual(
+        expect.arrayContaining([
+          "skill://crm-tagging-conventions/SKILL.md",
+          "skill://forms-inbox-triage/SKILL.md",
+          "skill://smtp-delivery-troubleshooting/SKILL.md",
+        ]),
+      );
     } finally {
       await client.close();
     }

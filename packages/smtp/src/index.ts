@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { loadSkills, type Product } from "@fluentsuite/core";
+import type { Product } from "@fluentsuite/core";
 import { SmtpApi } from "./api.js";
 import { deleteEmailLogsTool } from "./tools/delete-logs.js";
 import { deliveryReportTool } from "./tools/delivery-report.js";
@@ -37,5 +37,5 @@ export const smtpProduct: Product = {
     ];
   },
   views: smtpViews,
-  skills: loadSkills(skillsDir),
+  skills: skillsDir,
 };

@@ -11,7 +11,7 @@ afterEach(async () => {
 });
 
 async function setup() {
-  const server = createCrmTestServer();
+  const server = await createCrmTestServer();
   const conn = await server.connect();
   close = conn.close;
   return { ...server, client: conn.client };
@@ -107,7 +107,9 @@ describe("crm_contact_profile", () => {
   });
 
   it("surfaces bad credentials with a hint, without leaking them", async () => {
-    const server = createCrmTestServer({ applicationPassword: "wrong pass word zzzz yyyy xxxx" });
+    const server = await createCrmTestServer({
+      applicationPassword: "wrong pass word zzzz yyyy xxxx",
+    });
     const conn = await server.connect();
     close = conn.close;
     const result = await conn.client.callTool({

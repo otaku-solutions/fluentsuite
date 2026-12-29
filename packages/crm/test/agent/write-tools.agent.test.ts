@@ -34,7 +34,7 @@ describe("agent: write tools", () => {
       logLevel: "silent",
     });
     const conn = await connectInProcess(
-      createServerFactory({ config, products: [crmProduct], fetch: site.fetch }),
+      await createServerFactory({ config, products: [crmProduct], fetch: site.fetch }),
     );
     close = conn.close;
     const run = await runAgent({

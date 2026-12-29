@@ -354,7 +354,7 @@ describe("forms-inbox-triage skill", () => {
     for (const name of text.match(/forms_[a-z_]+/g) ?? []) expect(formsTools.has(name)).toBe(true);
 
     const crm = await connectInProcess(
-      createServerFactory({
+      await createServerFactory({
         config: parseConfig({
           site: {
             url: "https://crm.example.test",

@@ -32,7 +32,7 @@ describe.skipIf(!live)("live: FluentSMTP test site", () => {
     });
 
   it("reports simulate mode and a connection that cannot deliver", async () => {
-    const conn = await connectInProcess(factory());
+    const conn = await connectInProcess(await factory());
     try {
       const res = await conn.client.callTool({ name: "smtp_status", arguments: {} });
       expect(res.isError).toBeFalsy();
@@ -49,7 +49,7 @@ describe.skipIf(!live)("live: FluentSMTP test site", () => {
   });
 
   it("searches the log, masks the seeded reset link and builds a report", async () => {
-    const conn = await connectInProcess(factory());
+    const conn = await connectInProcess(await factory());
     try {
       const find = await conn.client.callTool({
         name: "smtp_find_email_logs",

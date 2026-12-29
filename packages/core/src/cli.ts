@@ -38,7 +38,7 @@ export async function runCli(options: {
       ...(path ? { path } : {}),
       ...(options.only ? { overrides: { products: options.only } } : {}),
     });
-    const factory = createServerFactory({ config, products: options.products });
+    const factory = await createServerFactory({ config, products: options.products });
     if (argv.includes("--http")) {
       const handle = await startHttp(factory, config.http);
       const stop = () => void handle.close().then(() => process.exit(0));

@@ -1,7 +1,9 @@
 import { defineConfig } from "vitest/config";
 
-// Vite's default server conditions, prefixed with ours.
-const conditions = ["@fluentsuite/source", "module", "node", "development|production"];
+// Vite's default server conditions, prefixed with ours, without "module": Node never resolves it,
+// and packages such as @opentelemetry/api (a dependency of the MCP SDK) publish an ESM build
+// under it that only bundlers can load.
+const conditions = ["@fluentsuite/source", "node", "development|production"];
 
 export default defineConfig({
   // Resolve workspace packages to their TypeScript sources, so tests never need a build.

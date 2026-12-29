@@ -27,7 +27,7 @@ per connection.
 session store to secure. Cross-call state we need (pagination, confirmations) is carried in
 server-minted handles passed back as ordinary tool arguments, as SEP-2567 recommends.
 
-**How.** `@modelcontextprotocol/server` 2.3.1 implements the 2026-07-28 era: `createMcpHandler`
+**How.** `@modelcontextprotocol/server` 2.6.0 implements the 2026-07-28 era: `createMcpHandler`
 for HTTP and `serveStdio` for stdio, both taking a factory. Both also serve 2025-era clients from
 the same factory (the SDK's `legacy: 'stateless'` default), so older hosts keep working.
 
@@ -40,7 +40,7 @@ the same factory (the SDK's `legacy: 'stateless'` default), so older hosts keep 
 
 | Package | Contents |
 |---|---|
-| `packages/core` (`@fluentsuite/core`) | WordPress REST client, config, errors, paging, safety layer, logging/redaction, tool registration, MCP Apps UI kit, Skills loader, transports, CLI, test harness |
+| `packages/core` (`@fluentsuite/core`) | WordPress REST client, config, errors, paging, safety layer, logging/redaction, tool registration, MCP Apps UI kit, skills catalog wiring, transports, CLI, test harness |
 | `packages/crm` (`@fluentsuite/crm`) | FluentCRM tools, views, skills; standalone bin `fluentsuite-crm` |
 | `packages/server` (`fluentsuite`) | The combined binary; lists every product module |
 | later: `packages/smtp`, `forms`, … | One package per product |
@@ -124,7 +124,7 @@ the MCP Apps "Approve" button (ADR-006). Elicitation can be added later as a nic
 ## ADR-006: MCP Apps for in-chat UI
 
 **Decision.** Use the official MCP Apps extension (`io.modelcontextprotocol/ui`, SEP-1865) via
-`@modelcontextprotocol/ext-apps` 2.0.3. A view is one self-contained HTML file (script and CSS
+`@modelcontextprotocol/ext-apps` 2.2.0. A view is one self-contained HTML file (script and CSS
 inlined, no remote loads, empty CSP domain lists) served as a `ui://` resource with MIME type
 `text/html;profile=mcp-app`. Tools link to it with `_meta.ui.resourceUri`.
 
@@ -144,27 +144,35 @@ ext-apps `AppBridge`) checks the Approve and Cancel paths.
 about 600 KB per view before compression. Acceptable for now; a lighter bridge is a possible
 follow-up.
 
-## ADR-007: Skills over MCP, implemented in core
+## ADR-007: Skills over MCP with the SDK's Skills extension
 
 **Decision.** Ship playbooks as Agent Skills (`SKILL.md` with YAML frontmatter) using the official
 Skills extension (`io.modelcontextprotocol/skills`, SEP-2640, Final). Each product keeps them in
-`packages/<product>/skills/<name>/`.
+`packages/<product>/skills/<name>/` and names that folder in `Product.skills`.
 
-**Gap.** The TypeScript SDK does not implement the Skills extension yet (upstream work is tracked
-in typescript-sdk#2798, PR #2818). FluentSuite implements the server side in
-`packages/core/src/skills.ts`:
+**How.** `@modelcontextprotocol/server` 2.6.0 serves the extension
+(`@modelcontextprotocol/server/ext/skills`). `createServerFactory` loads one catalog at startup
+with `SkillsExtension.load` over the SDK's `nodeSkillFiles` adapter and passes it to every
+`McpServer` in `extensions`. The SDK:
 
-- loads skills at startup and fails fast on invalid frontmatter or a name/directory mismatch;
-- serves every file through `resources/read` as `skill://<name>/<path>`;
-- registers `skills/list` and `skills/get` with SHA-256 digests and byte sizes computed from the
-  exact bytes served, plus `resultType`, `ttlMs` and `cacheScope`;
-- declares `extensions["io.modelcontextprotocol/skills"] = { directoryRead: false }`;
+- serves every file through `resources/read` as `skill://<name>/<path>`, checked against the
+  published digest;
+- answers `skills/list` and `skills/get` with SHA-256 digests and byte sizes, with `ttlMs` 300000
+  and `cacheScope` `public` (the catalog never changes while the process runs; one page holds
+  every skill);
+- serves `resources/directory/read` and declares
+  `extensions["io.modelcontextprotocol/skills"] = { directoryRead: true }`;
 - answers an unknown skill URI with `-32602`.
 
-When the SDK ships native support, this module should be replaced by it.
+`strict: true` makes invalid frontmatter, a name that differs from its folder and a description
+over 1024 characters fail startup. SDK warnings go to the FluentSuite logger.
+
+**Own code.** A server takes one skills extension, so `createServerFactory` puts every enabled
+product's folder behind one `SkillFiles` adapter (`productSkillFiles` in
+`packages/core/src/server.ts`). Skill folders stay at the top, so URIs stay `skill://<name>/…`.
 
 **Naming.** Skill names carry the product prefix (`crm-tagging-conventions`) and must be unique
-across products; startup fails on duplicates.
+across products; the combined adapter fails startup on a duplicate.
 
 ## ADR-008: Testing without a live site
 
@@ -258,9 +266,9 @@ so a new persona needs no code.
 
 | Package | Version | Why |
 |---|---|---|
-| `@modelcontextprotocol/server`, `client`, `core` | 2.3.1 | First SDK line with the 2026-07-28 era (`createMcpHandler`, `serveStdio`, `server/discover`) |
-| `@modelcontextprotocol/node` | 2.1.1 | Node HTTP adapter and Host/Origin guards |
-| `@modelcontextprotocol/ext-apps` | 2.0.3 | MCP Apps for SDK 2.x |
+| `@modelcontextprotocol/server`, `client`, `core` | 2.6.0 | The 2026-07-28 era (`createMcpHandler`, `serveStdio`, `server/discover`) and the Skills extension (`ext/skills`) |
+| `@modelcontextprotocol/node` | 2.1.3 | Node HTTP adapter and Host/Origin guards |
+| `@modelcontextprotocol/ext-apps` | 2.2.0 | MCP Apps for SDK 2.x |
 | `@copilotkit/aimock` | 1.45.0 | Mock model for agent tests |
 | `zod` | 4.6.6 | Schemas (the SDK requires zod 4) |
 | `typescript` | 6.0.3 | Strict typecheck and build (7.x, the native compiler, can come later) |
