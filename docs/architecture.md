@@ -140,9 +140,16 @@ and the confirmation token; the server verifies the token exactly as for a model
 view adds convenience, not authority. A browser test (headless Chromium, hosted by the official
 ext-apps `AppBridge`) checks the Approve and Cancel paths.
 
-**Cost.** Each view bundles the ext-apps `App` class, which pulls in the MCP client SDK and zod:
-about 600 KB per view before compression. Acceptable for now; a lighter bridge is a possible
-follow-up.
+**Cost.** Each view bundles the ext-apps `App` class from the package's main entry (`.`, which
+leaves its dependencies to the bundler), and `App` extends the MCP client SDK's `Protocol`, which
+validates every message with zod. esbuild minifies and tree-shakes the bundle. A view is about
+232 KB, 63 KB gzipped (ext-apps 2.2.0, client 2.6.0, zod 4.6.6): zod about 101 KB, the client
+SDK's `Protocol` and spec codecs about 76 KB, ext-apps about 36 KB, `@modelcontextprotocol/core`
+schemas about 13 KB, our kit, view and CSS about 6 KB. That is the floor with the official SDK:
+ext-apps offers no lighter entry (`app-with-deps` inlines the same code), and other esbuild settings
+(target, format, dropping `console`) change the size by under 1%. Writing our own postMessage
+bridge instead of using `App` would cut it further but breaks the official-SDK rule.
+`packages/core/test/view-size.test.ts` fails when a built view passes 290 KB or 79 KB gzipped.
 
 ## ADR-007: Skills over MCP with the SDK's Skills extension
 
