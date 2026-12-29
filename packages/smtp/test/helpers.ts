@@ -26,7 +26,7 @@ export async function connectSmtp(
     logLevel: "silent",
   });
   const conn = await connectInProcess(
-    createServerFactory({ config, products: [smtpProduct], fetch: site.fetch }),
+    await createServerFactory({ config, products: [smtpProduct], fetch: site.fetch }),
   );
   const call = (name: string, args: Record<string, unknown> = {}) =>
     conn.client.callTool({ name, arguments: args });

@@ -33,7 +33,7 @@ async function connect() {
     logLevel: "silent",
   });
   const conn = await connectInProcess(
-    createServerFactory({ config, products: [crmProduct], fetch: site.fetch }),
+    await createServerFactory({ config, products: [crmProduct], fetch: site.fetch }),
   );
   close = conn.close;
   return conn.client;

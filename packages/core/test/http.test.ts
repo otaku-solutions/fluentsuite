@@ -40,12 +40,12 @@ function factory() {
 describe("Streamable HTTP transport", () => {
   it("refuses to bind a public interface without a token", async () => {
     await expect(
-      startHttp(factory(), { host: "0.0.0.0", port: 0, path: "/mcp", allowedHosts: [] }),
+      startHttp(await factory(), { host: "0.0.0.0", port: 0, path: "/mcp", allowedHosts: [] }),
     ).rejects.toThrow(/without http.token/);
   });
 
   it("requires the bearer token, serves the 2026-07-28 protocol statelessly, and exposes /healthz", async () => {
-    handle = await startHttp(factory(), {
+    handle = await startHttp(await factory(), {
       host: "127.0.0.1",
       port: 0,
       path: "/mcp",
@@ -78,7 +78,7 @@ describe("Streamable HTTP transport", () => {
   });
 
   it("blocks DNS-rebinding style Host headers on loopback binds", async () => {
-    handle = await startHttp(factory(), {
+    handle = await startHttp(await factory(), {
       host: "127.0.0.1",
       port: 0,
       path: "/mcp",

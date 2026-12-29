@@ -28,7 +28,7 @@ afterEach(async () => {
 
 describe("agent: contact lookup", () => {
   it("answers a question about a contact with one crm_contact_profile call", async () => {
-    const server = createCrmTestServer();
+    const server = await createCrmTestServer();
     const conn = await server.connect();
     close = conn.close;
 
@@ -50,7 +50,7 @@ describe("agent: contact lookup", () => {
   });
 
   it("recovers gracefully when the contact does not exist", async () => {
-    const conn = await createCrmTestServer().connect();
+    const conn = await (await createCrmTestServer()).connect();
     close = conn.close;
     const run = await runAgent({
       client: conn.client,

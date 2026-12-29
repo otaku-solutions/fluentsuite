@@ -62,7 +62,7 @@ afterEach(async () => {
 
 describe("crm_contact_profile against recorded FluentCRM 3.2.5 responses", () => {
   it("parses a real contact, stats, custom fields and notes", async () => {
-    const conn = await connectInProcess(server());
+    const conn = await connectInProcess(await server());
     close = conn.close;
     const result = await conn.client.callTool({
       name: "crm_contact_profile",
@@ -83,7 +83,7 @@ describe("crm_contact_profile against recorded FluentCRM 3.2.5 responses", () =>
   });
 
   it("maps the real 422 'Subscriber not found' to not_found", async () => {
-    const conn = await connectInProcess(server());
+    const conn = await connectInProcess(await server());
     close = conn.close;
     const result = await conn.client.callTool({
       name: "crm_contact_profile",

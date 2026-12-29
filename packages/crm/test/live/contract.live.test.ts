@@ -32,7 +32,7 @@ describe.skipIf(!live)("live: FluentCRM test site", () => {
     });
 
   it("is read-only and answers a seeded contact's profile", async () => {
-    const conn = await connectInProcess(factory());
+    const conn = await connectInProcess(await factory());
     try {
       const { tools } = await conn.client.listTools();
       expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
@@ -55,7 +55,7 @@ describe.skipIf(!live)("live: FluentCRM test site", () => {
   });
 
   it("runs the segment and summary tools against the real site", async () => {
-    const conn = await connectInProcess(factory());
+    const conn = await connectInProcess(await factory());
     try {
       const find = await conn.client.callTool({
         name: "crm_find_contacts",
@@ -82,7 +82,7 @@ describe.skipIf(!live)("live: FluentCRM test site", () => {
   });
 
   it("reports an unknown contact as not_found", async () => {
-    const conn = await connectInProcess(factory());
+    const conn = await connectInProcess(await factory());
     try {
       const result = await conn.client.callTool({
         name: "crm_contact_profile",

@@ -10,7 +10,7 @@ afterEach(async () => {
 
 describe("CRM skills", () => {
   it("ships its playbooks over skills/list with valid frontmatter", async () => {
-    const conn = await createCrmTestServer().connect();
+    const conn = await (await createCrmTestServer()).connect();
     close = conn.close;
     const list = await conn.client.request(
       { method: "skills/list", params: {} },

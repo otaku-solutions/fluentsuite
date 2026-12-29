@@ -1,9 +1,14 @@
 import { McpServer } from "@modelcontextprotocol/server";
+import {
+  type SkillFileEntry,
+  type SkillFiles,
+  SkillsExtension,
+} from "@modelcontextprotocol/server/ext/skills";
+import { nodeSkillFiles } from "@modelcontextprotocol/server/ext/skills/node";
 import type { FluentSuiteConfig, ProductId } from "./config.js";
 import { FluentSuiteError } from "./errors.js";
 import { createLogger, type Logger } from "./logger.js";
 import { SafetyGuard } from "./safety.js";
-import { registerSkills, type Skill } from "./skills.js";
 import { type AnyToolDefinition, registerTools } from "./tool.js";
 import { registerViews, type ViewDefinition } from "./ui/views.js";
 import { type FetchLike, WordPressClient } from "./wp/client.js";
@@ -30,7 +35,8 @@ export interface Product {
   instructions: string;
   tools: (ctx: ProductContext) => readonly AnyToolDefinition[];
   views?: readonly ViewDefinition[];
-  skills?: readonly Skill[];
+  /** Folder of the product's skills: one folder per skill, each with a `SKILL.md` (Agent Skills). */
+  skills?: string;
 }
 
 export interface ServerFactoryOptions {
@@ -48,6 +54,39 @@ export interface ServerFactory {
   products: readonly Product[];
   guard: SafetyGuard;
   logger: Logger;
+}
+
+/** Skills lists and reads may be cached for five minutes by any client: they never change while the process runs. */
+const SKILLS_CACHE = { ttlMs: 300_000, cacheScope: "public" } as const;
+
+/**
+ * One storage adapter over every product's skills folder, because a server serves one skills
+ * catalog. Skill folders stay at the top, so URIs stay `skill://<name>/<path>`. A skill name in
+ * two products fails startup: names carry the product prefix and must be unique.
+ */
+async function productSkillFiles(dirs: readonly string[]): Promise<SkillFiles> {
+  const owners = new Map<string, SkillFiles>();
+  const top: SkillFileEntry[] = [];
+  for (const dir of dirs) {
+    const files = nodeSkillFiles(dir);
+    for (const entry of await files.list("")) {
+      if (entry.kind === "file" || entry.name.startsWith(".")) continue;
+      if (owners.has(entry.name)) {
+        throw new Error(`Duplicate skill name "${entry.name}" (also in ${dir})`);
+      }
+      owners.set(entry.name, files);
+      top.push(entry);
+    }
+  }
+  const owner = (path: string): SkillFiles => {
+    const files = owners.get(path.split("/")[0] ?? "");
+    if (!files) throw new Error(`No skill file at ${path}`);
+    return files;
+  };
+  return {
+    list: async (dir) => (dir === "" ? top : owner(dir).list(dir)),
+    read: async (path) => owner(path).read(path),
+  };
 }
 
 function instructionsFor(products: readonly Product[], guard: SafetyGuard): string {
@@ -69,9 +108,9 @@ function instructionsFor(products: readonly Product[], guard: SafetyGuard): stri
 /**
  * Build the per-request server factory. Both transports call it: Streamable HTTP once per request
  * (stateless), stdio once per connection. Everything expensive (config, WordPress client, safety
- * guard, skills) is created once here and shared.
+ * guard, skills catalog) is created once here and shared. Invalid skills fail here, at startup.
  */
-export function createServerFactory(options: ServerFactoryOptions): ServerFactory {
+export async function createServerFactory(options: ServerFactoryOptions): Promise<ServerFactory> {
   const { config } = options;
   const logger = options.logger ?? createLogger(config.logLevel);
   const guard = new SafetyGuard(config.writes);
@@ -110,17 +149,25 @@ export function createServerFactory(options: ServerFactoryOptions): ServerFactor
     );
   }
   const views = enabled.flatMap((p) => p.views ?? []);
-  const skills = enabled.flatMap((p) => p.skills ?? []);
+  const skillDirs = enabled.flatMap((p) => (p.skills ? [p.skills] : []));
+  // strict: invalid frontmatter, or a name that differs from its folder, fails startup.
+  const skills = skillDirs.length
+    ? await SkillsExtension.load(await productSkillFiles(skillDirs), {
+        strict: true,
+        cacheHint: SKILLS_CACHE,
+        pageSize: Number.POSITIVE_INFINITY,
+        onWarning: (warning) => logger.warn("skill warning", { ...warning }),
+      })
+    : undefined;
   const instructions = instructionsFor(enabled, guard);
 
   const factory = (() => {
     const server = new McpServer(
       { name: SERVER_NAME, version: SERVER_VERSION, title: "FluentSuite" },
-      { instructions },
+      { instructions, ...(skills ? { extensions: [skills] } : {}) },
     );
     registerTools(server, tools, { guard, logger, ...(allow ? { allow } : {}) });
     registerViews(server, views);
-    if (skills.length) registerSkills(server, skills);
     return server;
   }) as ServerFactory;
   factory.products = enabled;

@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { loadSkills, type Product } from "@fluentsuite/core";
+import type { Product } from "@fluentsuite/core";
 import { FluentCrmApi } from "./api.js";
 import { addContactNoteTool } from "./tools/add-note.js";
 import { audienceSummaryTool } from "./tools/audience-summary.js";
@@ -50,5 +50,5 @@ export const crmProduct: Product = {
     ];
   },
   views: crmViews,
-  skills: loadSkills(skillsDir),
+  skills: skillsDir,
 };

@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { loadSkills, type Product } from "@fluentsuite/core";
+import type { Product } from "@fluentsuite/core";
 import { FluentFormsApi } from "./api.js";
 import { addEntryNoteTool } from "./tools/add-note.js";
 import { deleteEntriesTool } from "./tools/delete-entries.js";
@@ -35,5 +35,5 @@ export const formsProduct: Product = {
       deleteEntriesTool(api),
     ];
   },
-  skills: loadSkills(skillsDir),
+  skills: skillsDir,
 };
